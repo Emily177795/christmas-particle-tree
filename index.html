@@ -161,88 +161,6 @@
       }
     }
 
-    const peaceAppleParticles = [];
-    const peaceApples = [
-      { x: 68, y: 736, z: 58, size: 1 },
-      { x: 532, y: 736, z: 58, size: 1 },
-      { x: 115, y: 765, z: 12, size: 0.72 },
-      { x: 485, y: 765, z: 12, size: 0.72 }
-    ];
-    const appleSkin = ["#71001a", "#a90027", "#d91538", "#f52d4b", "#ff6b78"];
-    peaceApples.forEach(apple => {
-      const halfWidth = 21 * apple.size;
-      const halfHeight = 23 * apple.size;
-      const rings = 14;
-      const aroundCount = 24;
-
-      for (let ring = 0; ring < rings; ring += 1) {
-        const latitude = -0.92 + ring / (rings - 1) * 1.84;
-        const ringRadius = halfWidth * Math.sqrt(1 - latitude * latitude) * (1 - latitude * 0.1);
-        for (let around = 0; around < aroundCount; around += 1) {
-          const angle = around / aroundCount * Math.PI * 2;
-          const lobe = 1 + Math.max(0, -latitude) * 0.055 * Math.cos(angle * 5);
-          const notch = latitude < -0.64
-            ? Math.exp(-Math.pow((latitude + 0.82) / 0.12, 2)) * Math.abs(Math.sin(angle)) * 3 * apple.size
-            : 0;
-          const light = Math.sin(angle) * 0.62 + (1 - Math.abs(latitude) * 0.3) * 0.38;
-          const color = appleSkin[Math.max(0, Math.min(appleSkin.length - 1, Math.floor(light * appleSkin.length)))];
-          peaceAppleParticles.push({
-            x: apple.x + Math.cos(angle) * ringRadius * lobe,
-            y: apple.y + latitude * halfHeight + notch,
-            z: apple.z + Math.sin(angle) * ringRadius * 0.72,
-            size: (1.7 + random() * 1.15) * apple.size,
-            color,
-            alpha: 0.9 + random() * 0.1,
-            glow: Math.sin(angle) > 0.86 && Math.abs(latitude) < 0.4 && random() > 0.55,
-            phase: random() * Math.PI * 2
-          });
-        }
-      }
-
-      for (let step = 0; step < 8; step += 1) {
-        peaceAppleParticles.push({
-          x: apple.x - 1.5 * apple.size + step * 0.45 * apple.size,
-          y: apple.y - halfHeight + step * 1.1 * apple.size,
-          z: apple.z + 2 * apple.size,
-          size: 1.5 * apple.size,
-          color: step % 3 === 0 ? "#d4a354" : "#70462e",
-          alpha: 1,
-          glow: false,
-          phase: random() * Math.PI * 2
-        });
-      }
-
-      for (let step = 0; step < 15; step += 1) {
-        const t = step / 14;
-        peaceAppleParticles.push({
-          x: apple.x - 13 * apple.size + t * 25 * apple.size,
-          y: apple.y - 22 * apple.size - Math.sin(t * Math.PI) * 5 * apple.size,
-          z: apple.z + 3 * apple.size,
-          size: 1.6 * apple.size,
-          color: step % 3 === 0 ? "#a8ed71" : "#45c96d",
-          alpha: 1,
-          glow: false,
-          phase: random() * Math.PI * 2
-        });
-      }
-
-      for (let point = 0; point < 10; point += 1) {
-        const angle = -Math.PI / 2 + point * Math.PI / 5;
-        const radius = point % 2 === 0 ? 5.2 : 2.5;
-        peaceAppleParticles.push({
-          x: apple.x + Math.cos(angle) * radius * apple.size,
-          y: apple.y + Math.sin(angle) * radius * apple.size,
-          z: apple.z + 16 * apple.size,
-          size: 1.35 * apple.size,
-          color: "#ffe38a",
-          alpha: 1,
-          glow: point % 2 === 0,
-          phase: random() * Math.PI * 2
-        });
-      }
-    });
-    peaceAppleParticles.sort((left, right) => left.z - right.z);
-
     for (let point = 0; point < 5; point += 1) {
       const angle = -Math.PI / 2 + point * Math.PI * 2 / 5;
       const nextAngle = -Math.PI / 2 + (point + 1) * Math.PI * 2 / 5;
@@ -271,6 +189,68 @@
     const greetingContext = greetingCanvas.getContext("2d", { willReadFrequently: true });
     if (!greetingContext) throw new Error("无法初始化祝福文字粒子。");
     const greetingParticles = [];
+    const wishStars = [];
+    const wishSparks = [];
+    const wishStarSpots = [
+      { x: 24, y: 430 }, { x: 576, y: 500 }, { x: 24, y: 570 },
+      { x: 576, y: 650 }, { x: 24, y: 740 }, { x: 576, y: 770 }
+    ];
+    const wishColors = ["#ffe47c", "#ff70c8", "#73e7ff", "#a7ff9a"];
+    let wishesCollected = 0;
+    let logicalScale = 1;
+    let logicalOffsetX = 0;
+    let logicalOffsetY = 0;
+    let lastFrameTime = 0;
+
+    for (let index = 0; index < 5; index += 1) {
+      const spot = wishStarSpots[index];
+      wishStars.push({
+        x: spot.x,
+        y: spot.y,
+        phase: random() * Math.PI * 2,
+        color: wishColors[index % wishColors.length]
+      });
+    }
+
+    function addWishSparkles(x, y, color) {
+      for (let index = 0; index < 18; index += 1) {
+        const angle = random() * Math.PI * 2;
+        const speed = 0.025 + random() * 0.09;
+        wishSparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          size: 1 + random() * 1.6,
+          color: random() > 0.35 ? color : "#fff5c4"
+        });
+      }
+    }
+
+    function collectWishStar(star, x, y) {
+      const color = star.color;
+      wishStars.splice(wishStars.indexOf(star), 1);
+      wishesCollected += 1;
+      addWishSparkles(x, y, color);
+
+      let nextSpot;
+      do {
+        nextSpot = wishStarSpots[Math.floor(random() * wishStarSpots.length)];
+      } while (wishStars.some(other => other.x === nextSpot.x && other.y === nextSpot.y));
+      wishStars.push({
+        x: nextSpot.x,
+        y: nextSpot.y,
+        phase: random() * Math.PI * 2,
+        color: wishColors[Math.floor(random() * wishColors.length)]
+      });
+
+      const status = document.getElementById("wish-status");
+      status.textContent = wishesCollected % 5 === 0
+        ? `已收集 ${wishesCollected} 颗星愿，圣诞心愿达成！`
+        : `已收集 ${wishesCollected} 颗星愿。`;
+    }
+
     const greetingLines = [
       { text: "圣诞快乐", y: 48, font: '700 50px "Microsoft YaHei", sans-serif', hue: 300, hueSpan: 100 },
       { text: "愿你平安喜乐，岁岁常欢愉", y: 86, font: '22px "Microsoft YaHei", sans-serif', hue: 185, hueSpan: 105 },
@@ -313,11 +293,13 @@
       pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(widthOnScreen * pixelRatio);
       canvas.height = Math.round(heightOnScreen * pixelRatio);
-      const scale = Math.min(widthOnScreen / width, heightOnScreen / height);
+      logicalScale = Math.min(widthOnScreen / width, heightOnScreen / height);
+      logicalOffsetX = (widthOnScreen - width * logicalScale) / 2;
+      logicalOffsetY = (heightOnScreen - height * logicalScale) / 2;
       context.setTransform(
-        pixelRatio * scale, 0, 0, pixelRatio * scale,
-        pixelRatio * (widthOnScreen - width * scale) / 2,
-        pixelRatio * (heightOnScreen - height * scale) / 2
+        pixelRatio * logicalScale, 0, 0, pixelRatio * logicalScale,
+        pixelRatio * logicalOffsetX,
+        pixelRatio * logicalOffsetY
       );
       requestFrame();
     }
@@ -327,6 +309,8 @@
       if (!widthOnScreen || !heightOnScreen) return;
 
       const motionTime = reducedMotion || document.hidden ? 0 : time;
+      const elapsed = lastFrameTime ? Math.min(time - lastFrameTime, 40) : 16;
+      lastFrameTime = time;
       const angle = rotationOffset + motionTime * 0.000075;
       const cosine = Math.cos(angle);
       const sine = Math.sin(angle);
@@ -376,24 +360,64 @@
         if (particle.glow) context.shadowBlur = 0;
       }
 
-      for (const particle of peaceAppleParticles) {
-        const perspective = 720 / (720 + particle.z * 0.58);
-        context.globalAlpha = particle.alpha * (0.88 + Math.sin(motionTime * 0.0014 + particle.phase) * 0.12);
-        context.fillStyle = particle.color;
-        if (particle.glow) {
-          context.shadowColor = particle.color;
-          context.shadowBlur = 6;
-        }
+      for (const star of wishStars) {
+        const floatY = star.y + (reducedMotion ? 0 : Math.sin(motionTime * 0.0018 + star.phase) * 5);
+        const pulse = reducedMotion ? 1 : 0.85 + Math.sin(motionTime * 0.003 + star.phase) * 0.15;
+        context.globalAlpha = pulse;
+        context.shadowColor = star.color;
+        context.shadowBlur = 14;
+        context.strokeStyle = star.color;
+        context.lineWidth = 1.5;
         context.beginPath();
-        context.arc(
-          300 + (particle.x - 300) * perspective,
-          400 + (particle.y - 400) * perspective + treeOffset,
-          particle.size * perspective,
-          0,
-          Math.PI * 2
-        );
+        for (let point = 0; point < 10; point += 1) {
+          const radius = point % 2 === 0 ? 10 : 4.5;
+          const starAngle = -Math.PI / 2 + point * Math.PI / 5;
+          const x = star.x + Math.cos(starAngle) * radius;
+          const y = floatY + Math.sin(starAngle) * radius;
+          if (point === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
+        context.closePath();
+        context.stroke();
+        context.fillStyle = star.color;
+        context.globalAlpha = pulse * 0.2;
         context.fill();
-        if (particle.glow) context.shadowBlur = 0;
+        context.shadowBlur = 0;
+      }
+
+      context.textBaseline = "middle";
+      context.shadowColor = "#ffe47c";
+      context.shadowBlur = 8;
+      context.fillStyle = "#ffe8a1";
+      context.font = '14px "Microsoft YaHei", sans-serif';
+      context.textAlign = "left";
+      context.globalAlpha = 0.9;
+      context.fillText(`星愿 ${wishesCollected}`, 20, 340);
+      context.textAlign = "right";
+      context.fillText("点击星光收集", 580, 340);
+      context.shadowBlur = 0;
+      context.globalAlpha = 1;
+
+      if (reducedMotion) wishSparks.length = 0;
+      else {
+        for (let index = wishSparks.length - 1; index >= 0; index -= 1) {
+          const sparkle = wishSparks[index];
+          sparkle.x += sparkle.vx * elapsed;
+          sparkle.y += sparkle.vy * elapsed;
+          sparkle.life -= elapsed / 750;
+          if (sparkle.life <= 0) {
+            wishSparks.splice(index, 1);
+            continue;
+          }
+          context.globalAlpha = sparkle.life;
+          context.fillStyle = sparkle.color;
+          context.shadowColor = sparkle.color;
+          context.shadowBlur = 6;
+          context.beginPath();
+          context.arc(sparkle.x, sparkle.y, sparkle.size, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.shadowBlur = 0;
       }
 
       context.globalAlpha = 1;
@@ -405,6 +429,21 @@
     }
 
     canvas.addEventListener("pointerdown", event => {
+      const bounds = canvas.getBoundingClientRect();
+      const point = {
+        x: (event.clientX - bounds.left - logicalOffsetX) / logicalScale,
+        y: (event.clientY - bounds.top - logicalOffsetY) / logicalScale
+      };
+      const star = wishStars.find(item => {
+        const floatY = item.y + (reducedMotion ? 0 : Math.sin(performance.now() * 0.0018 + item.phase) * 5);
+        return Math.hypot(point.x - item.x, point.y - floatY) <= 22;
+      });
+      if (star) {
+        collectWishStar(star, star.x, star.y);
+        canvas.setPointerCapture(event.pointerId);
+        requestFrame();
+        return;
+      }
       dragStart = { x: event.clientX, rotation: rotationOffset };
       canvas.setPointerCapture(event.pointerId);
     });
@@ -419,5 +458,6 @@
     document.addEventListener("visibilitychange", requestFrame);
     resize();
   </script>
+  <span id="wish-status" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0" aria-live="polite"></span>
 </body>
 </html>
