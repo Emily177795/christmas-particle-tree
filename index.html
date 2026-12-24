@@ -93,49 +93,70 @@
           }
         }
       }
-    }
 
-    for (let y = 690; y < 766; y += 2.5) {
-      for (let around = 0; around < 12; around += 1) {
-        const angle = around * Math.PI / 6;
-        const radius = 9 + random() * 5;
+      for (let core = 0; core < 110; core += 1) {
+        const angle = random() * Math.PI * 2;
+        const radial = Math.sqrt(random()) * outerRadius * 0.7;
+        const along = random();
+        const colors = foliageColors[tier];
         addParticle(
-          Math.cos(angle) * radius,
-          y + (random() - 0.5) * 2,
-          Math.sin(angle) * radius * 0.8,
-          1.4 + random(),
-          random() > 0.48 ? "#9a6038" : "#c2834c",
-          0.9
+          Math.cos(angle) * radial,
+          top + branchLength * along,
+          Math.sin(angle) * radial * 0.72,
+          1.1 + random() * 1.5,
+          colors[Math.floor(random() * colors.length)],
+          0.68 + random() * 0.24
         );
       }
     }
 
-    for (let y = 158, index = 0; y < 681; y += 2.8, index += 1) {
-      const radius = treeRadius(y) * 0.96;
-      const angle = (y - 118) * 0.057;
-      addParticle(
-        Math.cos(angle) * radius,
-        y,
-        Math.sin(angle) * radius * 0.72,
-        1.7 + random() * 0.7,
-        index % 6 === 0 ? "#fff0a1" : "#edc75d",
-        0.9,
-        index % 6 === 0
-      );
+    for (let y = 610; y < 766; y += 2.4) {
+      const progress = (y - 610) / 156;
+      const radius = 5 + progress * 11 + Math.max(0, (progress - 0.78) / 0.22) * 3;
+      for (let around = 0; around < 18; around += 1) {
+        const angle = around * Math.PI / 9;
+        const barkGrain = Math.sin(angle * 3 + progress * 24);
+        addParticle(
+          Math.cos(angle) * (radius + (random() - 0.5) * 2),
+          y + (random() - 0.5) * 2,
+          Math.sin(angle) * radius * 0.72,
+          1.5 + random() * 1.2,
+          barkGrain > 0.25 ? "#c78b51" : barkGrain < -0.5 ? "#71452f" : "#99613c",
+          0.82 + random() * 0.18
+        );
+      }
     }
 
-    for (let y = 165, index = 0; y < 669; y += 10.5, index += 1) {
-      const radius = treeRadius(y) * 0.84;
-      const angle = (y - 118) * 0.057 + Math.PI * 0.72;
-      addParticle(
-        Math.cos(angle) * radius,
-        y,
-        Math.sin(angle) * radius * 0.72,
-        2.5 + random() * 1.4,
-        jewelColors[index % jewelColors.length],
-        1,
-        true
-      );
+    for (let root = 0; root < 8; root += 1) {
+      const angle = root * Math.PI / 4;
+      for (let step = 0; step < 15; step += 1) {
+        const along = step / 15;
+        const radius = 7 + along * 28;
+        addParticle(
+          Math.cos(angle) * radius,
+          744 + along * 18,
+          Math.sin(angle) * radius * 0.72,
+          1.5 + random() * 0.8,
+          root % 2 === 0 ? "#8c5738" : "#a66a40",
+          0.78 + random() * 0.2
+        );
+      }
+    }
+
+    for (let strand = 0; strand < 2; strand += 1) {
+      for (let y = 165, index = 0; y < 669; y += 10.5, index += 1) {
+        const radius = treeRadius(y) * 0.84;
+        const angle = (y - 118) * 0.057 + Math.PI * 0.72 + strand * Math.PI;
+        addParticle(
+          Math.cos(angle) * radius,
+          y,
+          Math.sin(angle) * radius * 0.72,
+          3 + random() * 1.8,
+          jewelColors[(index + strand * 3) % jewelColors.length],
+          1,
+          true
+        );
+      }
     }
 
     for (let point = 0; point < 5; point += 1) {
