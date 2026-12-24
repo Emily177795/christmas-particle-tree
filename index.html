@@ -291,7 +291,7 @@
       const bounds = canvas.getBoundingClientRect();
       widthOnScreen = bounds.width;
       heightOnScreen = bounds.height;
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      pixelRatio = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
       canvas.width = Math.round(widthOnScreen * pixelRatio);
       canvas.height = Math.round(heightOnScreen * pixelRatio);
       logicalScale = Math.min(widthOnScreen / width, heightOnScreen / height);
