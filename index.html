@@ -14,7 +14,7 @@
   </style>
 </head>
 <body>
-  <canvas id="tree" aria-label="黑色背景上的彩色 3D 粒子圣诞树，背景有彩色粒子圣诞祝福，可拖动旋转。"></canvas>
+  <canvas id="tree" aria-label="黑色背景上的彩色 3D 粒子圣诞树，点击两侧漂浮星光收集星愿，拖动可旋转。"></canvas>
   <script>
     "use strict";
 
@@ -252,8 +252,9 @@
     }
 
     const greetingLines = [
-      { text: "圣诞快乐", y: 48, font: '700 50px "Microsoft YaHei", sans-serif', hue: 300, hueSpan: 100 },
-      { text: "愿你平安喜乐，岁岁常欢愉", y: 86, font: '22px "Microsoft YaHei", sans-serif', hue: 185, hueSpan: 105 },
+      { text: "Merry Christmas", y: 49, font: 'italic 700 43px "Palatino Linotype", "Book Antiqua", serif', hue: 300, hueSpan: 100 },
+      { text: "2026", y: 81, font: 'italic 600 25px "Palatino Linotype", "Book Antiqua", serif', hue: 42, hueSpan: 52 },
+      { text: "愿你平安喜乐，岁岁常欢愉", y: 114, font: '21px "Microsoft YaHei", sans-serif', hue: 185, hueSpan: 105 },
       { text: "愿你心中有光，所遇皆温暖", y: 865, font: '22px "Microsoft YaHei", sans-serif', hue: 42, hueSpan: 110 }
     ];
     greetingContext.textAlign = "center";
@@ -270,7 +271,7 @@
       for (let x = 0; x < width; x += 2.4) {
         const alpha = greetingMask[(Math.floor(y) * width + Math.floor(x)) * 4 + 3];
         if (alpha < 110) continue;
-        const lineIndex = y < 58 ? 0 : y < 110 ? 1 : 2;
+        const lineIndex = y < 57 ? 0 : y < 91 ? 1 : y < 130 ? 2 : 3;
         const line = greetingLines[lineIndex];
         const progress = Math.max(0, Math.min(1, (x - line.left) / line.width));
         const hue = (line.hue + progress * line.hueSpan) % 360;
@@ -365,9 +366,11 @@
         const pulse = reducedMotion ? 1 : 0.85 + Math.sin(motionTime * 0.003 + star.phase) * 0.15;
         context.globalAlpha = pulse;
         context.shadowColor = star.color;
-        context.shadowBlur = 14;
+        context.shadowBlur = 8;
         context.strokeStyle = star.color;
         context.lineWidth = 1.5;
+        context.lineJoin = "round";
+        context.lineCap = "round";
         context.beginPath();
         for (let point = 0; point < 10; point += 1) {
           const radius = point % 2 === 0 ? 10 : 4.5;
