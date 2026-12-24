@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="一棵由彩色 3D 粒子构成的圣诞树。">
+  <title>彩色粒子圣诞树</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    canvas { display: block; width: 100%; height: 100%; background: #000; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body>
+  <canvas id="tree" aria-label="黑色背景上的彩色 3D 粒子圣诞树，可拖动旋转。"></canvas>
+  <script>
+    "use strict";
+
+    const canvas = document.getElementById("tree");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("无法初始化粒子画布。");
+
+    const width = 600;
+    const height = 800;
+    const foliageColors = [
+      ["#a4ffda", "#64f0ae", "#31d98c"],
+      ["#75f5b2", "#37db8c", "#19bf77"],
+      ["#46e69a", "#20c87c", "#0da967"],
+      ["#2bd487", "#13b973", "#0b975f"],
+      ["#1cc47a", "#0da766", "#098452"],
+      ["#13a969", "#0b8957", "#076d48"],
+      ["#0e925c", "#08754b", "#055d3d"]
+    ];
+    const branchColors = ["#12623f", "#105e3c", "#0d5739", "#0b4d34", "#09432f", "#073a2a", "#063326"];
+    const jewelColors = ["#ff426d", "#ff9f36", "#ffe45e", "#49f2a4", "#37dcff", "#8d72ff", "#ff60d2"];
+    const particles = [];
+    let seed = 20261225;
+    let widthOnScreen = 0;
+    let heightOnScreen = 0;
+    let pixelRatio = 1;
+    let rotationOffset = 0;
+    let dragStart = null;
+    let frame = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function random() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function addParticle(x, y, z, size, color, alpha, glow = false) {
+      particles.push({ x, y, z, size, color, alpha, glow, phase: random() * Math.PI * 2 });
+    }
+
+    function treeRadius(y) {
+      const progress = Math.max(0, Math.min(1, (y - 116) / 570));
+      return 13 + 225 * Math.pow(progress, 0.87);
+    }
+
+    for (let tier = 0; tier < 7; tier += 1) {
+      const top = 118 + tier * 72;
+      const branchLength = 128;
+      const outerRadius = 27 + tier * 31;
+      const branchCount = 12;
+      const steps = 24;
+
+      for (let branch = 0; branch < branchCount; branch += 1) {
+        const angle = branch * Math.PI * 2 / branchCount + tier * 0.19;
+        for (let step = 0; step < steps; step += 1) {
+          const along = (step + random() * 0.5) / steps;
+          const radial = outerRadius * along;
+          const branchY = top + branchLength * along;
+          const branchX = Math.cos(angle) * radial;
+          const branchZ = Math.sin(angle) * radial * 0.72;
+          addParticle(branchX, branchY, branchZ, 1.25 + random() * 0.75, branchColors[tier], 0.82);
+
+          for (let leaf = 0; leaf < 3; leaf += 1) {
+            const spread = (random() - 0.5) * (17 + (1 - along) * 15);
+            const leafAngle = angle + (random() - 0.5) * 0.18;
+            const leafRadius = radial + spread;
+            const colors = foliageColors[tier];
+            const color = colors[Math.floor(random() * colors.length)];
+            addParticle(
+              Math.cos(leafAngle) * leafRadius,
+              branchY + (random() - 0.5) * (13 + (1 - along) * 10),
+              Math.sin(leafAngle) * leafRadius * 0.72,
+              1.45 + random() * 1.8,
+              color,
+              0.84 + random() * 0.16
+            );
+          }
+        }
+      }
+    }
+
+    for (let y = 690; y < 766; y += 2.5) {
+      for (let around = 0; around < 12; around += 1) {
+        const angle = around * Math.PI / 6;
+        const radius = 9 + random() * 5;
+        addParticle(
+          Math.cos(angle) * radius,
+          y + (random() - 0.5) * 2,
+          Math.sin(angle) * radius * 0.8,
+          1.4 + random(),
+          random() > 0.48 ? "#9a6038" : "#c2834c",
+          0.9
+        );
+      }
+    }
+
+    for (let y = 158, index = 0; y < 681; y += 2.8, index += 1) {
+      const radius = treeRadius(y) * 0.96;
+      const angle = (y - 118) * 0.057;
+      addParticle(
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius * 0.72,
+        1.7 + random() * 0.7,
+        index % 6 === 0 ? "#fff0a1" : "#edc75d",
+        0.9,
+        index % 6 === 0
+      );
+    }
+
+    for (let y = 165, index = 0; y < 669; y += 10.5, index += 1) {
+      const radius = treeRadius(y) * 0.84;
+      const angle = (y - 118) * 0.057 + Math.PI * 0.72;
+      addParticle(
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius * 0.72,
+        2.5 + random() * 1.4,
+        jewelColors[index % jewelColors.length],
+        1,
+        true
+      );
+    }
+
+    for (let point = 0; point < 5; point += 1) {
+      const angle = -Math.PI / 2 + point * Math.PI * 2 / 5;
+      const nextAngle = -Math.PI / 2 + (point + 1) * Math.PI * 2 / 5;
+      const x1 = Math.cos(angle) * 27;
+      const y1 = 91 + Math.sin(angle) * 27;
+      const x2 = Math.cos(nextAngle) * 27;
+      const y2 = 91 + Math.sin(nextAngle) * 27;
+      const innerAngle = angle + Math.PI / 5;
+      const innerX = Math.cos(innerAngle) * 11;
+      const innerY = 91 + Math.sin(innerAngle) * 11;
+      for (let step = 0; step < 19; step += 1) {
+        const t = step / 19;
+        addParticle(x1 + (innerX - x1) * t, y1 + (innerY - y1) * t, 0, 1.8, "#ffe47c", 1, true);
+        addParticle(innerX + (x2 - innerX) * t, innerY + (y2 - innerY) * t, 0, 1.8, "#ffe47c", 1, true);
+      }
+    }
+    for (let index = 0; index < 36; index += 1) {
+      const angle = random() * Math.PI * 2;
+      const radius = Math.sqrt(random()) * 10;
+      addParticle(Math.cos(angle) * radius, 91 + Math.sin(angle) * radius, 0, 1.6 + random(), "#fff4b4", 1, true);
+    }
+
+    function resize() {
+      const bounds = canvas.getBoundingClientRect();
+      widthOnScreen = bounds.width;
+      heightOnScreen = bounds.height;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(widthOnScreen * pixelRatio);
+      canvas.height = Math.round(heightOnScreen * pixelRatio);
+      const scale = Math.min(widthOnScreen / width, heightOnScreen / height);
+      context.setTransform(
+        pixelRatio * scale, 0, 0, pixelRatio * scale,
+        pixelRatio * (widthOnScreen - width * scale) / 2,
+        pixelRatio * (heightOnScreen - height * scale) / 2
+      );
+      requestFrame();
+    }
+
+    function project(particle, angle) {
+      const cosine = Math.cos(angle);
+      const sine = Math.sin(angle);
+      const x = particle.x * cosine - particle.z * sine;
+      const depth = particle.x * sine + particle.z * cosine;
+      const perspective = 720 / (720 + depth * 0.58);
+      return {
+        x: 300 + x * perspective,
+        y: 400 + (particle.y - 400) * perspective,
+        depth,
+        perspective
+      };
+    }
+
+    function draw(time) {
+      frame = 0;
+      if (!widthOnScreen || !heightOnScreen) return;
+
+      const motionTime = reducedMotion || document.hidden ? 0 : time;
+      const angle = rotationOffset + motionTime * 0.000075;
+      context.clearRect(0, 0, width, height);
+
+      const sorted = particles.map(particle => ({
+        particle,
+        depth: particle.x * Math.sin(angle) + particle.z * Math.cos(angle)
+      })).sort((a, b) => a.depth - b.depth);
+
+      for (const item of sorted) {
+        const particle = item.particle;
+        const point = project(particle, angle);
+        const twinkle = 0.84 + Math.sin(motionTime * 0.0015 + particle.phase) * 0.16;
+        const radius = particle.size * point.perspective;
+        context.globalAlpha = particle.alpha * twinkle;
+        context.fillStyle = particle.color;
+
+        if (particle.glow) {
+          context.shadowColor = particle.color;
+          context.shadowBlur = particle.size > 3 ? 13 : 8;
+        }
+        context.beginPath();
+        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        context.fill();
+        if (particle.glow) context.shadowBlur = 0;
+      }
+
+      context.globalAlpha = 1;
+      if (!document.hidden) frame = window.requestAnimationFrame(draw);
+    }
+
+    function requestFrame() {
+      if (!frame) frame = window.requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+      dragStart = { x: event.clientX, rotation: rotationOffset };
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (!dragStart) return;
+      rotationOffset = dragStart.rotation + (event.clientX - dragStart.x) * 0.008;
+      requestFrame();
+    });
+    canvas.addEventListener("pointerup", () => { dragStart = null; });
+    canvas.addEventListener("pointercancel", () => { dragStart = null; });
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", requestFrame);
+    resize();
+  </script>
+</body>
+</html>
