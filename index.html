@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="一棵由彩色 3D 粒子构成的圣诞树。">
+  <meta name="description" content="黑色背景上的彩色 3D 粒子圣诞树与粒子祝福。">
   <title>彩色粒子圣诞树</title>
   <style>
     * { box-sizing: border-box; }
@@ -14,7 +14,7 @@
   </style>
 </head>
 <body>
-  <canvas id="tree" aria-label="黑色背景上的彩色 3D 粒子圣诞树，可拖动旋转。"></canvas>
+  <canvas id="tree" aria-label="黑色背景上的彩色 3D 粒子圣诞树，背景有彩色粒子圣诞祝福，可拖动旋转。"></canvas>
   <script>
     "use strict";
 
@@ -23,7 +23,8 @@
     if (!context) throw new Error("无法初始化粒子画布。");
 
     const width = 600;
-    const height = 800;
+    const height = 880;
+    const treeOffset = 55;
     const foliageColors = [
       ["#a4ffda", "#64f0ae", "#31d98c"],
       ["#75f5b2", "#37db8c", "#19bf77"],
@@ -43,6 +44,7 @@
     let rotationOffset = 0;
     let dragStart = null;
     let frame = 0;
+    let sortedAngle = Number.NaN;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function random() {
@@ -181,6 +183,47 @@
       addParticle(Math.cos(angle) * radius, 91 + Math.sin(angle) * radius, 0, 1.6 + random(), "#fff4b4", 1, true);
     }
 
+    const greetingCanvas = document.createElement("canvas");
+    greetingCanvas.width = width;
+    greetingCanvas.height = height;
+    const greetingContext = greetingCanvas.getContext("2d", { willReadFrequently: true });
+    if (!greetingContext) throw new Error("无法初始化祝福文字粒子。");
+    const greetingParticles = [];
+    const greetingLines = [
+      { text: "圣诞快乐", y: 48, font: '700 50px "Microsoft YaHei", sans-serif', hue: 300, hueSpan: 100 },
+      { text: "愿你平安喜乐，岁岁常欢愉", y: 86, font: '22px "Microsoft YaHei", sans-serif', hue: 185, hueSpan: 105 },
+      { text: "愿你心中有光，所遇皆温暖", y: 865, font: '22px "Microsoft YaHei", sans-serif', hue: 42, hueSpan: 110 }
+    ];
+    greetingContext.textAlign = "center";
+    greetingContext.textBaseline = "alphabetic";
+    greetingContext.fillStyle = "#fff";
+    greetingLines.forEach(line => {
+      greetingContext.font = line.font;
+      greetingContext.fillText(line.text, width / 2, line.y);
+      line.width = greetingContext.measureText(line.text).width;
+      line.left = (width - line.width) / 2;
+    });
+    const greetingMask = greetingContext.getImageData(0, 0, width, height).data;
+    for (let y = 0; y < height; y += 2.4) {
+      for (let x = 0; x < width; x += 2.4) {
+        const alpha = greetingMask[(Math.floor(y) * width + Math.floor(x)) * 4 + 3];
+        if (alpha < 110) continue;
+        const lineIndex = y < 58 ? 0 : y < 110 ? 1 : 2;
+        const line = greetingLines[lineIndex];
+        const progress = Math.max(0, Math.min(1, (x - line.left) / line.width));
+        const hue = (line.hue + progress * line.hueSpan) % 360;
+        greetingParticles.push({
+          x,
+          y,
+          size: 1.5 + random() * 0.75,
+          color: `hsl(${hue} 96% 72%)`,
+          alpha: alpha / 255 * (0.82 + random() * 0.18),
+          glow: random() < 0.08,
+          phase: random() * Math.PI * 2
+        });
+      }
+    }
+
     function resize() {
       const bounds = canvas.getBoundingClientRect();
       widthOnScreen = bounds.width;
@@ -197,38 +240,41 @@
       requestFrame();
     }
 
-    function project(particle, angle) {
-      const cosine = Math.cos(angle);
-      const sine = Math.sin(angle);
-      const x = particle.x * cosine - particle.z * sine;
-      const depth = particle.x * sine + particle.z * cosine;
-      const perspective = 720 / (720 + depth * 0.58);
-      return {
-        x: 300 + x * perspective,
-        y: 400 + (particle.y - 400) * perspective,
-        depth,
-        perspective
-      };
-    }
-
     function draw(time) {
       frame = 0;
       if (!widthOnScreen || !heightOnScreen) return;
 
       const motionTime = reducedMotion || document.hidden ? 0 : time;
       const angle = rotationOffset + motionTime * 0.000075;
+      const cosine = Math.cos(angle);
+      const sine = Math.sin(angle);
       context.clearRect(0, 0, width, height);
 
-      const sorted = particles.map(particle => ({
-        particle,
-        depth: particle.x * Math.sin(angle) + particle.z * Math.cos(angle)
-      })).sort((a, b) => a.depth - b.depth);
+      for (const particle of greetingParticles) {
+        context.globalAlpha = particle.alpha * (0.88 + Math.sin(motionTime * 0.0013 + particle.phase) * 0.12);
+        context.fillStyle = particle.color;
+        if (particle.glow) {
+          context.shadowColor = particle.color;
+          context.shadowBlur = 4;
+        }
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        context.fill();
+        if (particle.glow) context.shadowBlur = 0;
+      }
 
-      for (const item of sorted) {
-        const particle = item.particle;
-        const point = project(particle, angle);
+      if (!Number.isFinite(sortedAngle) || Math.abs(angle - sortedAngle) > 0.018) {
+        for (const particle of particles) particle.depth = particle.x * sine + particle.z * cosine;
+        particles.sort((a, b) => a.depth - b.depth);
+        sortedAngle = angle;
+      }
+
+      for (const particle of particles) {
+        const rotatedX = particle.x * cosine - particle.z * sine;
+        const depth = particle.x * sine + particle.z * cosine;
+        const perspective = 720 / (720 + depth * 0.58);
         const twinkle = 0.84 + Math.sin(motionTime * 0.0015 + particle.phase) * 0.16;
-        const radius = particle.size * point.perspective;
+        const radius = particle.size * perspective;
         context.globalAlpha = particle.alpha * twinkle;
         context.fillStyle = particle.color;
 
@@ -237,7 +283,13 @@
           context.shadowBlur = particle.size > 3 ? 13 : 8;
         }
         context.beginPath();
-        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        context.arc(
+          300 + rotatedX * perspective,
+          400 + (particle.y - 400) * perspective + treeOffset,
+          radius,
+          0,
+          Math.PI * 2
+        );
         context.fill();
         if (particle.glow) context.shadowBlur = 0;
       }
